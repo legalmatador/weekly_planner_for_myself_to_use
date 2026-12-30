@@ -1163,19 +1163,6 @@
 
     document.getElementById('archiveSearchInput').addEventListener('input', renderArchive);
 
-    // Initialize App
-    checkAutoRollover();
-    if (!state.date) {
-      state.date = getFormattedWeekRange();
-      saveState();
-    }
-    hydrateInputs();
-      renderHabits();
-      renderSchedule();
-      renderArchive();
-      if (showMessage) showToast('New week started! Thoughts & trash archived.');
-    }
-
     function checkAutoRollover() {
       const currentWeekKey = getCurrentWeekKey();
       if (!state.weekKey) {
