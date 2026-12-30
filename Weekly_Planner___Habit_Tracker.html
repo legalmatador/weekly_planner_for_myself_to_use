@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Weekly Planner" />
+  <meta name="theme-color" content="#f5f5f4" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23292524'/><path d='M28 52l14 14 30-32' fill='none' stroke='white' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
+  <title>Weekly Planner & Habit Tracker</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Custom subtle scrollbar for horizontal schedule/tracker tables on small phones */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    textarea {
+      field-sizing: content;
+    }
+  </style>
+</head>
+<body class="bg-stone-100 text-stone-800 min-h-screen flex flex-col pb-24">
+
+  <!-- Top Sticky Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-stone-200 px-4 py-3 shadow-sm">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
+      <div>
+        <h1 class="text-lg font-bold tracking-tight text-stone-900 leading-tight">Weekly Planner</h1>
+        <input
+          id="dateHeaderInput"
+          type="text"
+          placeholder="Enter week / date..."
+          class="text-xs text-stone-500 bg-transparent border-b border-dashed border-stone-300 focus:outline-none focus:border-stone-600 w-44 sm:w-56"
+        />
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button
+          id="exportBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-xl bg-stone-900 px-3 py-2 text-xs font-semibold text-white shadow-sm active:scale-95 transition"
+          title="Export all planner data as JSON"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export
+        </button>
+        <label
+          for="importFileInput"
+          class="inline-flex items-center gap-1.5 rounded-xl bg-white border border-stone-300 px-2.5 py-2 text-xs font-semibold text-stone-700 shadow-sm active:scale-95 transition cursor-pointer"
+          title="Import backup JSON"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </label>
+        <input id="importFileInput" type="file" accept="application/json" class="hidden" />
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-3 sm:px-4 pt-4 space-y-4">
+
+    <!-- ==================== TAB 1: HABIT & MOOD TRACKER ==================== -->
+    <section id="tab-habits" class="tab-panel space-y-4">
+      <!-- Weekly Focus Card -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-stone-200">
+        <label class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1.5">Weekly Focus</label>
+        <textarea
+          data-field="weeklyFocus"
+          rows="2"
+          placeholder="What is the main focus for this week?"
+          class="w-full rounded-xl bg-stone-50 border border-stone-200 px-3 py-2 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-stone-400/30 focus:border-stone-500 resize-none"
+        ></textarea>
+      </div>
+
+      <!-- Habit Tracker Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-stone-200 overflow-hidden">
+        <div class="p-4 pb-3 flex items-center justify-between gap-2 border-b border-stone-100">
+          <div>
+            <h2 class="text-sm font-bold text-stone-900">Daily Habits &amp; Mood</h2>
+            <p class="text-xs text-stone-500">Tap to check off. 2× habits cycle ½ → ✓.</p>
+          </div>
+          <span id="totalWeeklyChecks" class="text-xs font-semibold bg-stone-100 text-stone-700 px-2.5 py-1 rounded-full border border-stone-200">
+            0 / 0
+          </span>
+        </div>
+
+        <!-- Add Habit Form -->
+        <form id="addHabitForm" class="p-3 bg-stone-50/70 border-b border-stone-100 space-y-2">
+          <div class="flex gap-2">
+            <input
+              id="newHabitInput"
+              type="text"
+              placeholder="Add a new habit (e.g., Brush teeth, Walk)..."
+              class="flex-1 rounded-xl bg-white border border-stone-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-stone-400/30 focus:border-stone-500"
+            />
+            <button
+              type="submit"
+              class="rounded-xl bg-stone-800 px-4 py-2 text-sm font-semibold text-white shadow-sm active:scale-95 transition hover:bg-stone-900 shrink-0"
+            >
+              + Add
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-600">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+              <input id="newHabitTwiceDaily" type="checkbox" class="rounded border-stone-300 text-stone-800 focus:ring-stone-500" />
+              <span>Twice a day (2×)</span>
+            </label>
+            <div class="flex items-center gap-1" id="newHabitDaysPicker">
+              <span class="text-[11px] text-stone-400 mr-0.5">Days:</span>
+              <button type="button" data-pick-day="0" class="w-6 h-6 rounded-md bg-stone-800 text-white text-[10px] font-bold">Sa</button>
+              <button type="button" data-pick-day="1" class="w-6 h-6 rounded-md bg-stone-800 text-white text-[10px] font-bold">Su</button>
+              <button type="button" data-pick-day="2" class="w-6 h-6 rounded-md bg-stone-800 text-white text-[10px] font-bold">M</button>
+              <button type="button" data-pick-day="3" class="w-6 h-6 rounded-md bg-stone-800 text-white text-[10px] font-bold">Tu</button>
+              <button type="button" data-pick-day="4" class="w-6 h-6 rounded-md bg-stone-800 text-white text-[10px] font-bold">W</button>
+              <button type="button" data-pick-day="5" class="w-6 h-6 rounded-md bg-stone-800 text-white text-[10px] font-bold">Th</button>
+              <button type="button" data-pick-day="6" class="w-6 h-6 rounded-md bg-stone-800 text-white text-[10px] font-bold">F</button>
+            </div>
+          </div>
+        </form>
+
+        <!-- Habit Table (Sa - Su - M - Tu - W - Th - F - #) -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[340px]">
+            <thead>
+              <tr id="habitTableHeadRow" class="bg-stone-50 text-[11px] font-bold text-stone-500 uppercase tracking-wider border-b border-stone-200">
+                <th class="py-2.5 pl-3 pr-2 w-32 sm:w-44">Habit</th>
+                <th data-day-col="0" class="py-2.5 px-1 text-center">Sa</th>
+                <th data-day-col="1" class="py-2.5 px-1 text-center">Su</th>
+                <th data-day-col="2" class="py-2.5 px-1 text-center">M</th>
+                <th data-day-col="3" class="py-2.5 px-1 text-center">Tu</th>
+                <th data-day-col="4" class="py-2.5 px-1 text-center">W</th>
+                <th data-day-col="5" class="py-2.5 px-1 text-center">Th</th>
+                <th data-day-col="6" class="py-2.5 px-1 text-center">F</th>
+                <th class="py-2.5 pl-1 pr-3 text-center">#</th>
+              </tr>
+            </thead>
+            <tbody id="habitTableBody" class="divide-y divide-stone-100 text-sm">
+              <!-- Populated by JavaScript -->
+            </tbody>
+            <tfoot>
+              <!-- Last Row: Mood Tracker -->
+              <tr class="bg-stone-50 border-t-2 border-stone-200">
+                <td class="py-3 pl-3 pr-2 font-bold text-xs uppercase tracking-wider text-stone-700">
+                  Mood
+                  <div class="text-[10px] font-normal normal-case text-stone-500">Tap to cycle</div>
+                </td>
+                <!-- Mood cells populated by JS -->
+                <td class="p-1 text-center" data-mood-cell="0"></td>
+                <td class="p-1 text-center" data-mood-cell="1"></td>
+                <td class="p-1 text-center" data-mood-cell="2"></td>
+                <td class="p-1 text-center" data-mood-cell="3"></td>
+                <td class="p-1 text-center" data-mood-cell="4"></td>
+                <td class="p-1 text-center" data-mood-cell="5"></td>
+                <td class="p-1 text-center" data-mood-cell="6"></td>
+                <td id="moodSummaryCell" class="py-3 pl-1 pr-3 text-center text-xs font-bold text-stone-700">-</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: TO-DO & QUICK NOTES ==================== -->
+    <section id="tab-todos" class="tab-panel hidden space-y-4">
+      <p class="text-xs text-stone-500 px-1">
+        The right column next to each section is for quick notes.
+      </p>
+
+      <!-- Work To-Do -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-stone-200">
+        <div class="flex items-center justify-between mb-2 gap-2">
+          <h2 class="text-sm font-bold text-stone-900">Work To-Do</h2>
+          <div class="flex items-center gap-2">
+            <button type="button" data-clear-done="workTodos" class="text-[11px] font-semibold text-stone-400 hover:text-stone-800 transition">Clear done</button>
+            <span class="text-[11px] font-medium text-stone-400">&bull; Note</span>
+          </div>
+        </div>
+        <div id="workTodosContainer" class="space-y-2"></div>
+        <button type="button" data-add-row="workTodos" class="mt-3 w-full rounded-xl border border-dashed border-stone-300 py-2 text-xs font-semibold text-stone-600 hover:bg-stone-50 active:scale-[0.99] transition">
+          + Add Work Task
+        </button>
+      </div>
+
+      <!-- Home To-Do -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-stone-200">
+        <div class="flex items-center justify-between mb-2 gap-2">
+          <h2 class="text-sm font-bold text-stone-900">Home To-Do</h2>
+          <div class="flex items-center gap-2">
+            <button type="button" data-clear-done="homeTodos" class="text-[11px] font-semibold text-stone-400 hover:text-stone-800 transition">Clear done</button>
+            <span class="text-[11px] font-medium text-stone-400">&bull; Note</span>
+          </div>
+        </div>
+        <div id="homeTodosContainer" class="space-y-2"></div>
+        <button type="button" data-add-row="homeTodos" class="mt-3 w-full rounded-xl border border-dashed border-stone-300 py-2 text-xs font-semibold text-stone-600 hover:bg-stone-50 active:scale-[0.99] transition">
+          + Add Home Task
+        </button>
+      </div>
+
+      <!-- Urgent -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-stone-300">
+        <div class="flex items-center justify-between mb-2 gap-2">
+          <h2 class="text-sm font-bold text-stone-900">Urgent</h2>
+          <div class="flex items-center gap-2">
+            <button type="button" data-clear-done="urgent" class="text-[11px] font-semibold text-stone-400 hover:text-stone-800 transition">Clear done</button>
+            <span class="text-[11px] font-medium text-stone-400">&bull; Note</span>
+          </div>
+        </div>
+        <div id="urgentContainer" class="space-y-2"></div>
+        <button type="button" data-add-row="urgent" class="mt-3 w-full rounded-xl border border-dashed border-stone-300 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50 active:scale-[0.99] transition">
+          + Add Urgent Item
+        </button>
+      </div>
+
+      <!-- Not Urgent -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-stone-200">
+        <div class="flex items-center justify-between mb-2 gap-2">
+          <h2 class="text-sm font-bold text-stone-900">Not Urgent</h2>
+          <div class="flex items-center gap-2">
+            <button type="button" data-clear-done="notUrgent" class="text-[11px] font-semibold text-stone-400 hover:text-stone-800 transition">Clear done</button>
+            <span class="text-[11px] font-medium text-stone-400">&bull; Note</span>
+          </div>
+        </div>
+        <div id="notUrgentContainer" class="space-y-2"></div>
+        <button type="button" data-add-row="notUrgent" class="mt-3 w-full rounded-xl border border-dashed border-stone-300 py-2 text-xs font-semibold text-stone-600 hover:bg-stone-50 active:scale-[0.99] transition">
+          + Add Not Urgent Item
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: JOURNAL & MEAL PREP ==================== -->
+    <section id="tab-journal" class="tab-panel hidden space-y-4">
+      <!-- Reflection Grid (Negative / Change / Positive / Thoughts) -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-stone-200 space-y-3">
+        <h2 class="text-sm font-bold text-stone-900">Weekly Reflection</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">Negative</label>
+            <textarea data-field="negative" rows="2" placeholder="What felt off or draining?" class="w-full rounded-xl bg-stone-50 border border-stone-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-stone-400/30 focus:border-stone-500 resize-none"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">Change</label>
+            <textarea data-field="change" rows="2" placeholder="What will you change?" class="w-full rounded-xl bg-stone-50 border border-stone-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-stone-400/30 focus:border-stone-500 resize-none"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">Positive</label>
+            <textarea data-field="positive" rows="2" placeholder="Wins &amp; good moments..." class="w-full rounded-xl bg-stone-50 border border-stone-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-stone-400/30 focus:border-stone-500 resize-none"></textarea>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1">Thoughts</label>
+            <textarea data-field="thoughts" rows="2" placeholder="General thoughts..." class="w-full rounded-xl bg-stone-50 border border-stone-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-stone-400/30 focus:border-stone-500 resize-none"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Journal -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-stone-200">
+        <label class="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1.5">Journal</label>
+        <textarea data-field="journal" rows="4" placeholder="Write your journal notes..." class="w-full rounded-xl bg-stone-50 border border-stone-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-stone-400/30 focus:border-stone-500 resize-none"></textarea>
+      </div>
+
+      <!-- Meal Prep (Lunches) & Shopping -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-stone-200">
+          <h2 class="text-sm font-bold text-stone-900 mb-2.5">Meal Prep (Lunches)</h2>
+          <div class="space-y-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold text-stone-500 w-12">Mon</span>
+              <input data-meal="monday" type="text" placeholder="Lunch..." class="flex-1 rounded-lg bg-stone-50 border border-stone-200 px-2.5 py-1.5 text-sm focus:outline-none focus:border-stone-500" />
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold text-stone-500 w-12">Tue</span>
+              <input data-meal="tuesday" type="text" placeholder="Lunch..." class="flex-1 rounded-lg bg-stone-50 border border-stone-200 px-2.5 py-1.5 text-sm focus:outline-none focus:border-stone-500" />
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold text-stone-500 w-12">Wed</span>
+              <input data-meal="wednesday" type="text" placeholder="Lunch..." class="flex-1 rounded-lg bg-stone-50 border border-stone-200 px-2.5 py-1.5 text-sm focus:outline-none focus:border-stone-500" />
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold text-stone-500 w-12">Thu</span>
+              <input data-meal="thursday" type="text" placeholder="Lunch..." class="flex-1 rounded-lg bg-stone-50 border border-stone-200 px-2.5 py-1.5 text-sm focus:outline-none focus:border-stone-500" />
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold text-stone-500 w-12">Fri</span>
+              <input data-meal="friday" type="text" placeholder="Lunch..." class="flex-1 rounded-lg bg-stone-50 border border-stone-200 px-2.5 py-1.5 text-sm focus:outline-none focus:border-stone-500" />
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold text-stone-500 w-12">Sat</span>
+              <input data-meal="saturday" type="text" placeholder="Lunch..." class="flex-1 rounded-lg bg-stone-50 border border-stone-200 px-2.5 py-1.5 text-sm focus:outline-none focus:border-stone-500" />
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold text-stone-500 w-12">Sun</span>
+              <input data-meal="sunday" type="text" placeholder="Lunch..." class="flex-1 rounded-lg bg-stone-50 border border-stone-200 px-2.5 py-1.5 text-sm focus:outline-none focus:border-stone-500" />
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-stone-200 flex flex-col">
+          <h2 class="text-sm font-bold text-stone-900 mb-2">Shopping List</h2>
+          <textarea data-field="shopping" rows="10" placeholder="- Milk&#10;- Eggs&#10;- Produce..." class="flex-1 w-full rounded-xl bg-stone-50 border border-stone-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-stone-400/30 focus:border-stone-500 resize-none"></textarea>
+        </div>
+      </div>
+
+      <!-- Archived Past Weeks -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-stone-200">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-sm font-bold text-stone-900">Past Weeks Archive</h2>
+          <span id="archiveCountBadge" class="text-[11px] font-semibold bg-stone-100 text-stone-600 px-2 py-0.5 rounded-full">0 saved</span>
+        </div>
+        <p class="text-xs text-stone-500 mb-3">
+          When a new week begins (every Saturday), your reflection thoughts and journal are saved here before clearing.
+        </p>
+        <input
+          id="archiveSearchInput"
+          type="search"
+          placeholder="Search past thoughts or journal..."
+          class="w-full mb-3 rounded-xl bg-stone-50 border border-stone-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-stone-400/30 focus:border-stone-500"
+        />
+        <div id="archiveContainer" class="space-y-3">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: HOURLY SCHEDULE (5:30am - 8pm) ==================== -->
+    <section id="tab-schedule" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-stone-200 overflow-hidden">
+        <div class="p-4 border-b border-stone-100">
+          <h2 class="text-sm font-bold text-stone-900">5:30 AM – 8 PM Schedule</h2>
+          <p class="text-xs text-stone-500">Tap any cell to expand and read or edit the full event.</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse min-w-[980px]">
+            <thead>
+              <tr id="scheduleHeadRow" class="bg-stone-50 text-[11px] font-bold text-stone-600 border-b border-stone-200">
+                <!-- Populated by JS -->
+              </tr>
+            </thead>
+            <tbody id="scheduleTableBody" class="divide-y divide-stone-100">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Danger Zone / Reset Week -->
+    <div class="pt-2 pb-4 flex items-center justify-center">
+      <button
+        id="resetWeekBtn"
+        type="button"
+        class="text-xs font-medium text-stone-400 hover:text-stone-700 transition px-3 py-1.5 rounded-lg"
+      >
+        Start New Week (Clear Checkboxes)
+      </button>
+    </div>
+  </main>
+
+  <!-- Toast Notification with optional Undo (No alert() used) -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 bg-stone-900 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-lg flex items-center gap-2.5">
+    <span id="toastText">Saved</span>
+    <button id="toastUndoBtn" type="button" class="hidden text-stone-300 underline font-bold hover:text-white">Undo</button>
+  </div>
+
+  <!-- Schedule Cell Expand Modal -->
+  <div id="cellEditorModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-stone-200 space-y-3">
+      <div>
+        <h3 id="cellEditorTitle" class="text-sm font-bold text-stone-900">Edit Event</h3>
+        <p id="cellEditorSubtitle" class="text-xs text-stone-500"></p>
+      </div>
+      <textarea
+        id="cellEditorTextarea"
+        rows="4"
+        placeholder="Type event details or notes..."
+        class="w-full rounded-xl bg-stone-50 border border-stone-300 px-3 py-2 text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-stone-400/30 focus:border-stone-500 resize-none"
+      ></textarea>
+      <div class="flex items-center justify-between pt-1">
+        <button id="cellEditorClearBtn" type="button" class="rounded-xl px-3 py-2 text-xs font-semibold text-stone-500 hover:text-stone-800 hover:bg-stone-100 transition">
+          Clear
+        </button>
+        <div class="flex gap-2">
+          <button id="cellEditorCancelBtn" type="button" class="rounded-xl px-4 py-2 text-xs font-semibold text-stone-600 bg-stone-100 hover:bg-stone-200 transition">
+            Cancel
+          </button>
+          <button id="cellEditorSaveBtn" type="button" class="rounded-xl px-4 py-2 text-xs font-semibold text-white bg-stone-800 hover:bg-stone-900 transition">
+            Save
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Confirmation Modal (No confirm() used) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-stone-200">
+      <h3 class="text-base font-bold text-stone-900">Start a New Week?</h3>
+      <p class="text-sm text-stone-600 mt-1">
+        This will save your reflection thoughts and journal to the <strong>Past Weeks Archive</strong>, clear your habits &amp; moods, move next week&rsquo;s schedule (bottom M&ndash;F) up to this week, and keep your To-Do lists.
+      </p>
+      <div class="mt-4 flex justify-end gap-2">
+        <button id="cancelResetBtn" type="button" class="rounded-xl px-4 py-2 text-xs font-semibold text-stone-600 bg-stone-100 hover:bg-stone-200 transition">
+          Cancel
+        </button>
+        <button id="confirmResetBtn" type="button" class="rounded-xl px-4 py-2 text-xs font-semibold text-white bg-stone-800 hover:bg-stone-900 transition">
+          Roll Over Week
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation Bar (Ordered by most-used: Habits, Schedule, To-Do, Journal) -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-stone-200 px-2 pb-[env(safe-area-inset-bottom)]">
+    <div class="max-w-3xl mx-auto grid grid-cols-4 h-16">
+      <button type="button" data-tab="habits" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-stone-900 font-semibold">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span class="text-[11px]">Habits</span>
+      </button>
+      <button type="button" data-tab="schedule" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-stone-400 font-medium">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span class="text-[11px]">Schedule</span>
+      </button>
+      <button type="button" data-tab="todos" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-stone-400 font-medium">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        <span class="text-[11px]">To-Do</span>
+      </button>
+      <button type="button" data-tab="journal" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-stone-400 font-medium">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        <span class="text-[11px]">Journal</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = 'weekly_planner_v1';
+    const MOOD_OPTIONS = ['', '😄', '🙂', '😐', '😕', '😣'];
+    const SCHEDULE_DAYS = ['M', 'Tu', 'W', 'Th', 'F', 'Sa', 'Su', 'M', 'Tu', 'W', 'Th', 'F'];
+    const HOURS = ['5:30', '7', '8', '9', '10', '11', '12', '1', '2', '3', '4', '5', '6', '7', '8'];
+    const HOUR_LABELS = ['5:30 AM', '7 AM', '8 AM', '9 AM', '10 AM', '11 AM', '12 PM', '1 PM', '2 PM', '3 PM', '4 PM', '5 PM', '6 PM', '7 PM', '8 PM'];
+
+    function createEmptyRow() {
+      return { text: '', note: '', done: false };
+    }
+
+    function getCurrentWeekKey(date = new Date()) {
+      const start = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+      const diffToSaturday = (start.getDay() + 1) % 7;
+      start.setDate(start.getDate() - diffToSaturday);
+      const y = start.getFullYear();
+      const m = String(start.getMonth() + 1).padStart(2, '0');
+      const d = String(start.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getScheduleRowDate(rIdx) {
+      const now = new Date();
+      const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const jsDay = monday.getDay();
+      const diffToMonday = jsDay === 0 ? -6 : 1 - jsDay;
+      monday.setDate(monday.getDate() + diffToMonday + rIdx);
+      return `${monday.getMonth() + 1}/${monday.getDate()}`;
+    }
+
+    // Returns index 0..6 for Sa..F matching the habit tracker columns
+    function getTodayHabitIndex() {
+      const day = new Date().getDay(); // 0=Sun, ..., 6=Sat
+      return (day + 1) % 7; // Sat->0, Sun->1, Mon->2, ..., Fri->6
+    }
+
+    // Returns a human-readable date range for the current Sa-F week (e.g., "Dec 26 – Jan 1")
+    function getFormattedWeekRange(date = new Date()) {
+      const start = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+      const diffToSaturday = (start.getDay() + 1) % 7;
+      start.setDate(start.getDate() - diffToSaturday);
+      const end = new Date(start);
+      end.setDate(start.getDate() + 6);
+      const opts = { month: 'short', day: 'numeric' };
+      return `${start.toLocaleDateString('en-US', opts)} – ${end.toLocaleDateString('en-US', opts)}`;
+    }
+
+    function getDefaultState() {
+      return {
+        date: getFormattedWeekRange(),
+        weekKey: getCurrentWeekKey(),
+        fields: {
+          weeklyFocus: '',
+          negative: '',
+          change: '',
+          positive: '',
+          thoughts: '',
+          journal: '',
+          shopping: ''
+        },
+        meals: {
+          monday: '', tuesday: '', wednesday: '', thursday: '', friday: '', saturday: '', sunday: ''
+        },
+        habits: [
+          { id: 'h1', name: 'Drink water', target: 1, activeDays: [true, true, true, true, true, true, true], days: [0, 0, 0, 0, 0, 0, 0] },
+          { id: 'h2', name: 'Move / Exercise', target: 1, activeDays: [true, true, true, true, true, true, true], days: [0, 0, 0, 0, 0, 0, 0] },
+          { id: 'h3', name: 'Read 15 min', target: 1, activeDays: [true, true, true, true, true, true, true], days: [0, 0, 0, 0, 0, 0, 0] }
+        ],
+        moods: [0, 0, 0, 0, 0, 0, 0], // Index into MOOD_OPTIONS
+        lists: {
+          workTodos: [createEmptyRow(), createEmptyRow(), createEmptyRow()],
+          homeTodos: [createEmptyRow(), createEmptyRow(), createEmptyRow()],
+          urgent: [createEmptyRow(), createEmptyRow()],
+          notUrgent: [createEmptyRow(), createEmptyRow()]
+        },
+        schedule: {}, // key: "rowIdx_hourIdx" => string
+        archive: []   // Saved past weeks
+      };
+    }
+
+    let state = loadState();
+    let newHabitActiveDays = [true, true, true, true, true, true, true];
+
+    function normalizeHabit(h) {
+      return {
+        ...h,
+        target: h.target === 2 ? 2 : 1,
+        activeDays: Array.isArray(h.activeDays) && h.activeDays.length === 7
+          ? h.activeDays
+          : [true, true, true, true, true, true, true],
+        days: Array.isArray(h.days) && h.days.length === 7
+          ? h.days.map(v => (typeof v === 'number' ? v : (v ? 1 : 0)))
+          : [0, 0, 0, 0, 0, 0, 0]
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultState();
+        const parsed = JSON.parse(raw);
+        const merged = { ...getDefaultState(), ...parsed };
+        merged.habits = (merged.habits || []).map(normalizeHabit);
+        return merged;
+      } catch (e) {
+        console.error('Failed to load state:', e);
+        return getDefaultState();
+      }
+    }
+
+    function saveState(showMessage = false) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (showMessage) showToast('Saved to phone');
+      } catch (e) {
+        console.error('Failed to save state:', e);
+        showToast('Storage full - please export!');
+      }
+    }
+
+    let toastTimer;
+    let currentUndoAction = null;
+    function showToast(msg, undoCallback = null) {
+      const toast = document.getElementById('toast');
+      const toastText = document.getElementById('toastText');
+      const undoBtn = document.getElementById('toastUndoBtn');
+      toastText.textContent = msg;
+      currentUndoAction = undoCallback;
+
+      if (undoCallback) {
+        undoBtn.classList.remove('hidden');
+        toast.classList.remove('pointer-events-none');
+      } else {
+        undoBtn.classList.add('hidden');
+        toast.classList.add('pointer-events-none');
+      }
+
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+        toast.classList.add('pointer-events-none');
+        currentUndoAction = null;
+      }, undoCallback ? 4000 : 1800);
+    }
+
+    document.getElementById('toastUndoBtn').addEventListener('click', () => {
+      if (currentUndoAction) {
+        const fn = currentUndoAction;
+        currentUndoAction = null;
+        fn();
+        document.getElementById('toast').classList.add('opacity-0', 'pointer-events-none');
+      }
+    });
+
+    // ==================== HABITS & MOOD ====================
+    // Day picker toggle for adding new habits
+    document.querySelectorAll('#newHabitDaysPicker [data-pick-day]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.getAttribute('data-pick-day'));
+        newHabitActiveDays[idx] = !newHabitActiveDays[idx];
+        btn.className = newHabitActiveDays[idx]
+          ? 'w-6 h-6 rounded-md bg-stone-800 text-white text-[10px] font-bold'
+          : 'w-6 h-6 rounded-md bg-stone-200 text-stone-500 text-[10px] font-bold';
+      });
+    });
+
+    function renderHabits() {
+      const tbody = document.getElementById('habitTableBody');
+      tbody.innerHTML = '';
+
+      const todayIdx = getTodayHabitIndex();
+      // Highlight today's column header
+      document.querySelectorAll('#habitTableHeadRow [data-day-col]').forEach(th => {
+        const colIdx = Number(th.getAttribute('data-day-col'));
+        th.className = colIdx === todayIdx
+          ? 'py-2.5 px-1 text-center text-stone-900 bg-stone-200/70 rounded-t-lg'
+          : 'py-2.5 px-1 text-center';
+      });
+
+      let totalChecked = 0;
+      let totalPossible = 0;
+
+      state.habits.forEach((rawHabit, hIdx) => {
+        const habit = normalizeHabit(rawHabit);
+        state.habits[hIdx] = habit;
+        const target = habit.target;
+
+        let habitDone = 0;
+        let habitPossible = 0;
+        habit.activeDays.forEach((isActive, dIdx) => {
+          if (isActive) {
+            habitPossible += target;
+            habitDone += Math.min(habit.days[dIdx] || 0, target);
+          }
+        });
+        totalChecked += habitDone;
+        totalPossible += habitPossible;
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-stone-50/50 transition';
+
+        // Habit Name + Delete button
+        const nameTd = document.createElement('td');
+        nameTd.className = 'py-2.5 pl-3 pr-2';
+        const badge = target === 2 ? ' <span class="text-[10px] font-semibold text-stone-500 bg-stone-100 px-1 rounded">2×</span>' : '';
+        nameTd.innerHTML = `
+          <div class="flex items-center justify-between gap-1 group">
+            <span class="font-medium text-stone-800 text-xs sm:text-sm leading-snug break-words">${escapeHtml(habit.name)}${badge}</span>
+            <button type="button" data-del-habit="${hIdx}" class="text-stone-300 hover:text-stone-700 p-1 rounded shrink-0" title="Remove habit">
+              &times;
+            </button>
+          </div>
+        `;
+        tr.appendChild(nameTd);
+
+        // 7 Day Checkboxes (Sa, Su, M, Tu, W, Th, F)
+        habit.days.forEach((val, dIdx) => {
+          const isActive = habit.activeDays[dIdx];
+          const td = document.createElement('td');
+          td.className = dIdx === todayIdx ? 'p-1 text-center bg-stone-100/70' : 'p-1 text-center';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+
+          if (!isActive) {
+            btn.disabled = true;
+            btn.className = 'w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-stone-50 text-stone-300 text-xs inline-flex items-center justify-center cursor-default';
+            btn.innerHTML = '&middot;';
+          } else {
+            const count = Number(val) || 0;
+            if (count >= target) {
+              btn.className = 'w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-stone-800 text-white font-bold text-xs shadow-sm active:scale-90 transition inline-flex items-center justify-center';
+              btn.innerHTML = '✓';
+            } else if (target === 2 && count === 1) {
+              btn.className = 'w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-stone-400 text-white font-bold text-[11px] shadow-sm active:scale-90 transition inline-flex items-center justify-center';
+              btn.textContent = '½';
+            } else {
+              btn.className = 'w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-stone-100 border border-stone-200 text-transparent hover:border-stone-400 active:scale-90 transition inline-flex items-center justify-center';
+              btn.innerHTML = '&nbsp;';
+            }
+            btn.addEventListener('click', () => {
+              const cur = Number(state.habits[hIdx].days[dIdx]) || 0;
+              state.habits[hIdx].days[dIdx] = (cur + 1) % (target + 1);
+              saveState();
+              renderHabits();
+            });
+          }
+
+          td.appendChild(btn);
+          tr.appendChild(td);
+        });
+
+        // Streak / Weekly Count (#)
+        const countTd = document.createElement('td');
+        countTd.className = 'py-2.5 pl-1 pr-3 text-center text-xs font-bold text-stone-600';
+        countTd.textContent = `${habitDone}/${habitPossible}`;
+        tr.appendChild(countTd);
+
+        tbody.appendChild(tr);
+      });
+
+      // Attach delete handlers with Undo
+      tbody.querySelectorAll('[data-del-habit]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.getAttribute('data-del-habit'));
+          const removed = state.habits[idx];
+          state.habits.splice(idx, 1);
+          saveState();
+          renderHabits();
+          showToast(`Removed "${removed.name}"`, () => {
+            state.habits.splice(idx, 0, removed);
+            saveState();
+            renderHabits();
+          });
+        });
+      });
+
+      document.getElementById('totalWeeklyChecks').textContent = `${totalChecked} / ${totalPossible}`;
+
+      // Render Mood Row
+      let loggedMoods = 0;
+      for (let i = 0; i < 7; i++) {
+        const cell = document.querySelector(`[data-mood-cell="${i}"]`);
+        cell.className = i === todayIdx ? 'p-1 text-center bg-stone-100/70' : 'p-1 text-center';
+        const moodIdx = state.moods[i] || 0;
+        if (moodIdx > 0) loggedMoods++;
+        cell.innerHTML = '';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = moodIdx > 0
+          ? 'w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-white border border-stone-300 shadow-sm text-base active:scale-90 transition inline-flex items-center justify-center'
+          : 'w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-stone-100 border border-dashed border-stone-300 text-stone-400 text-xs active:scale-90 transition inline-flex items-center justify-center';
+        btn.textContent = moodIdx > 0 ? MOOD_OPTIONS[moodIdx] : '+';
+        btn.addEventListener('click', () => {
+          state.moods[i] = ((state.moods[i] || 0) + 1) % MOOD_OPTIONS.length;
+          saveState();
+          renderHabits();
+        });
+        cell.appendChild(btn);
+      }
+      document.getElementById('moodSummaryCell').textContent = `${loggedMoods}/7`;
+    }
+
+    document.getElementById('addHabitForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('newHabitInput');
+      const name = input.value.trim();
+      if (!name) return;
+      const target = document.getElementById('newHabitTwiceDaily').checked ? 2 : 1;
+      const anyActive = newHabitActiveDays.some(Boolean);
+      state.habits.push({
+        id: 'h_' + Date.now(),
+        name,
+        target,
+        activeDays: anyActive ? [...newHabitActiveDays] : [true, true, true, true, true, true, true],
+        days: [0, 0, 0, 0, 0, 0, 0]
+      });
+      input.value = '';
+      document.getElementById('newHabitTwiceDaily').checked = false;
+      newHabitActiveDays = [true, true, true, true, true, true, true];
+      document.querySelectorAll('#newHabitDaysPicker [data-pick-day]').forEach(btn => {
+        btn.className = 'w-6 h-6 rounded-md bg-stone-800 text-white text-[10px] font-bold';
+      });
+      saveState();
+      renderHabits();
+      showToast('Habit added');
+    });
+
+    // ==================== TO-DO & QUICK NOTES LISTS ====================
+    function renderList(listKey, containerId) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = '';
+      const rows = state.lists[listKey] || [];
+
+      rows.forEach((row, idx) => {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'flex items-start gap-2';
+
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = !!row.done;
+        checkbox.className = 'mt-2.5 h-4 w-4 rounded border-stone-300 text-emerald-600 focus:ring-emerald-500 shrink-0';
+        checkbox.addEventListener('change', () => {
+          state.lists[listKey][idx].done = checkbox.checked;
+          saveState();
+          renderList(listKey, containerId);
+        });
+
+        const fields = document.createElement('div');
+        fields.className = 'flex-1 grid grid-cols-1 sm:grid-cols-2 gap-1.5';
+
+        const taskInput = document.createElement('input');
+        taskInput.type = 'text';
+        taskInput.value = row.text || '';
+        taskInput.placeholder = 'Task...';
+        taskInput.className = 'w-full rounded-lg bg-stone-50 border border-stone-200 px-2.5 py-1.5 text-sm focus:outline-none focus:border-emerald-500 ' + (row.done ? 'line-through text-stone-400' : 'text-stone-800');
+        taskInput.addEventListener('input', () => {
+          state.lists[listKey][idx].text = taskInput.value;
+          saveState();
+        });
+
+        const noteInput = document.createElement('input');
+        noteInput.type = 'text';
+        noteInput.value = row.note || '';
+        noteInput.placeholder = 'Quick note...';
+        noteInput.className = 'w-full rounded-lg bg-amber-50/40 border border-stone-200 px-2.5 py-1.5 text-xs text-stone-600 focus:outline-none focus:border-amber-400';
+        noteInput.addEventListener('input', () => {
+          state.lists[listKey][idx].note = noteInput.value;
+          saveState();
+        });
+
+        fields.appendChild(taskInput);
+        fields.appendChild(noteInput);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'mt-1.5 text-stone-300 hover:text-rose-500 p-1 rounded shrink-0 text-sm leading-none';
+        delBtn.innerHTML = '&times;';
+        delBtn.title = 'Remove row';
+        delBtn.addEventListener('click', () => {
+          const removed = state.lists[listKey][idx];
+          state.lists[listKey].splice(idx, 1);
+          saveState();
+          renderList(listKey, containerId);
+          showToast('Task removed', () => {
+            state.lists[listKey].splice(idx, 0, removed);
+            saveState();
+            renderList(listKey, containerId);
+          });
+        });
+
+        wrapper.appendChild(checkbox);
+        wrapper.appendChild(fields);
+        wrapper.appendChild(delBtn);
+        container.appendChild(wrapper);
+      });
+    }
+
+    function renderAllLists() {
+      renderList('workTodos', 'workTodosContainer');
+      renderList('homeTodos', 'homeTodosContainer');
+      renderList('urgent', 'urgentContainer');
+      renderList('notUrgent', 'notUrgentContainer');
+    }
+    // ==================== HOURLY SCHEDULE (5:30am - 8pm) ====================
+    let activeEditKey = null;
+    const cellEditorModal = document.getElementById('cellEditorModal');
+    const cellEditorTextarea = document.getElementById('cellEditorTextarea');
+
+    function openCellEditor(rIdx, cIdx) {
+      activeEditKey = `${rIdx}_${cIdx}`;
+      const dayLabel = `${SCHEDULE_DAYS[rIdx]} ${getScheduleRowDate(rIdx)}`;
+      document.getElementById('cellEditorTitle').textContent = `${dayLabel} · ${HOUR_LABELS[cIdx]}`;
+      document.getElementById('cellEditorSubtitle').textContent = rIdx >= 7 ? 'Next week' : 'This week';
+      cellEditorTextarea.value = state.schedule[activeEditKey] || '';
+      cellEditorModal.classList.remove('hidden');
+      cellEditorModal.classList.add('flex');
+      setTimeout(() => cellEditorTextarea.focus(), 50);
+    }
+
+    function closeCellEditor() {
+      cellEditorModal.classList.add('hidden');
+      cellEditorModal.classList.remove('flex');
+      activeEditKey = null;
+    }
+
+    document.getElementById('cellEditorCancelBtn').addEventListener('click', closeCellEditor);
+    document.getElementById('cellEditorClearBtn').addEventListener('click', () => {
+      if (!activeEditKey) return;
+      delete state.schedule[activeEditKey];
+      saveState();
+      renderSchedule();
+      closeCellEditor();
+    });
+    document.getElementById('cellEditorSaveBtn').addEventListener('click', () => {
+      if (!activeEditKey) return;
+      const val = cellEditorTextarea.value.trim();
+      if (val) state.schedule[activeEditKey] = val;
+      else delete state.schedule[activeEditKey];
+      saveState();
+      renderSchedule();
+      closeCellEditor();
+    });
+
+    function renderSchedule() {
+      const headRow = document.getElementById('scheduleHeadRow');
+      if (headRow) {
+        headRow.innerHTML = `<th class="py-2 px-2 text-left w-20 sticky left-0 bg-stone-50 z-10 border-r border-stone-200">Day</th>` +
+          HOURS.map(h => `<th class="py-2 px-1 text-center">${h}</th>`).join('');
+      }
+
+      const tbody = document.getElementById('scheduleTableBody');
+      tbody.innerHTML = '';
+
+      // Map JS getDay() (0=Sun..6=Sat) to this week's row index (0=M..6=Su)
+      const jsDay = new Date().getDay();
+      const todayScheduleIdx = jsDay === 0 ? 6 : jsDay - 1;
+
+      SCHEDULE_DAYS.forEach((dayLabel, rIdx) => {
+        if (rIdx === 7) {
+          const divider = document.createElement('tr');
+          divider.innerHTML = `
+            <td colspan="${HOURS.length + 1}" class="bg-stone-100 text-stone-700 text-[10px] font-bold uppercase tracking-wider px-2 py-1 border-y border-stone-200 sticky left-0">
+              Next Week (shifts up on Saturday rollover)
+            </td>
+          `;
+          tbody.appendChild(divider);
+        }
+
+        const tr = document.createElement('tr');
+        const isToday = rIdx === todayScheduleIdx;
+        tr.className = isToday ? 'bg-stone-100/80' : 'bg-white';
+
+        const dayTd = document.createElement('td');
+        dayTd.className = 'py-2 px-2 text-xs font-bold sticky left-0 z-10 border-r border-stone-200 whitespace-nowrap ' + (isToday
+          ? 'bg-stone-200 text-stone-900'
+          : 'bg-white text-stone-700');
+        dayTd.innerHTML = `${dayLabel} <span class="text-[10px] font-normal text-stone-400">${getScheduleRowDate(rIdx)}</span>`;
+        tr.appendChild(dayTd);
+
+        HOURS.forEach((_, cIdx) => {
+          const td = document.createElement('td');
+          td.className = 'p-1 border-r border-stone-100 last:border-r-0 align-top';
+          const key = `${rIdx}_${cIdx}`;
+          const val = state.schedule[key] || '';
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = val
+            ? 'w-full min-w-[64px] max-w-[90px] text-left rounded-md bg-stone-100 border border-stone-200 px-1.5 py-1.5 text-[11px] leading-tight text-stone-800 line-clamp-2 hover:bg-stone-200/70 transition'
+            : 'w-full min-w-[64px] h-8 rounded-md hover:bg-stone-100/70 transition';
+          btn.textContent = val;
+          btn.addEventListener('click', () => openCellEditor(rIdx, cIdx));
+          td.appendChild(btn);
+          tr.appendChild(td);
+        });
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    // ==================== INPUT HYDRATION & TABS ====================
+    function hydrateInputs() {
+      const dateInput = document.getElementById('dateHeaderInput');
+      if (dateInput) dateInput.value = state.date || '';
+
+      document.querySelectorAll('[data-field]').forEach(el => {
+        const key = el.getAttribute('data-field');
+        el.value = (state.fields && state.fields[key]) || '';
+      });
+
+      document.querySelectorAll('[data-meal]').forEach(el => {
+        const key = el.getAttribute('data-meal');
+        el.value = (state.meals && state.meals[key]) || '';
+      });
+    }
+
+    document.getElementById('dateHeaderInput').addEventListener('input', (e) => {
+      state.date = e.target.value;
+      saveState();
+    });
+
+    document.querySelectorAll('[data-field]').forEach(el => {
+      el.addEventListener('input', () => {
+        const key = el.getAttribute('data-field');
+        if (!state.fields) state.fields = {};
+        state.fields[key] = el.value;
+        saveState();
+      });
+    });
+
+    document.querySelectorAll('[data-meal]').forEach(el => {
+      el.addEventListener('input', () => {
+        const key = el.getAttribute('data-meal');
+        if (!state.meals) state.meals = {};
+        state.meals[key] = el.value;
+        saveState();
+      });
+    });
+
+    // Bottom Navigation Tabs
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-tab');
+        document.querySelectorAll('.tab-panel').forEach(panel => {
+          panel.classList.toggle('hidden', panel.id !== `tab-${target}`);
+        });
+        document.querySelectorAll('.nav-btn').forEach(b => {
+          const active = b.getAttribute('data-tab') === target;
+          b.classList.toggle('text-stone-900', active);
+          b.classList.toggle('font-semibold', active);
+          b.classList.toggle('text-stone-400', !active);
+          b.classList.toggle('font-medium', !active);
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+
+    // ==================== ARCHIVE & WEEKLY ROLLOVER ====================
+    function renderArchive() {
+      const container = document.getElementById('archiveContainer');
+      const badge = document.getElementById('archiveCountBadge');
+      const query = (document.getElementById('archiveSearchInput')?.value || '').trim().toLowerCase();
+      const entries = state.archive || [];
+      badge.textContent = `${entries.length} saved`;
+      container.innerHTML = '';
+
+      const filtered = query
+        ? entries.filter(e => [e.dateLabel, e.thoughts, e.journal, e.positive, e.negative, e.change, e.weeklyFocus]
+            .some(val => (val || '').toLowerCase().includes(query)))
+        : entries;
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="text-xs text-stone-400 italic py-2">${query ? 'No matching weeks found.' : 'No archived weeks yet.'}</div>`;
+        return;
+      }
+
+      filtered.forEach((entry, idx) => {
+        const realIdx = entries.indexOf(entry);
+        const card = document.createElement('details');
+        card.className = 'rounded-xl border border-stone-200 bg-stone-50/70 p-3 group';
+        if (idx === 0) card.open = true;
+
+        const label = escapeHtml(entry.dateLabel || `Week of ${entry.weekKey || 'Unknown'}`);
+        const summary = document.createElement('summary');
+        summary.className = 'cursor-pointer text-xs font-bold text-stone-800 flex items-center justify-between list-none';
+        summary.innerHTML = `
+          <span>${label}</span>
+          <span class="text-[11px] font-medium text-stone-500">${entry.habitChecks || 0} habit checks</span>
+        `;
+        card.appendChild(summary);
+
+        const body = document.createElement('div');
+        body.className = 'mt-2.5 pt-2.5 border-t border-stone-200 space-y-2 text-xs text-stone-700';
+
+        const sections = [
+          { title: 'Thoughts', val: entry.thoughts },
+          { title: 'Journal', val: entry.journal },
+          { title: 'Positive', val: entry.positive },
+          { title: 'Negative', val: entry.negative },
+          { title: 'Change', val: entry.change },
+          { title: 'Weekly Focus', val: entry.weeklyFocus }
+        ];
+
+        let hasContent = false;
+        sections.forEach(sec => {
+          if (sec.val && sec.val.trim()) {
+            hasContent = true;
+            const p = document.createElement('div');
+            p.innerHTML = `<span class="font-semibold text-stone-900">${sec.title}:</span> <span class="whitespace-pre-wrap">${escapeHtml(sec.val)}</span>`;
+            body.appendChild(p);
+          }
+        });
+
+        if (entry.moods && entry.moods.some(m => m > 0)) {
+          hasContent = true;
+          const moodLine = entry.moods.map(m => MOOD_OPTIONS[m] || '·').join(' ');
+          const p = document.createElement('div');
+          p.innerHTML = `<span class="font-semibold text-stone-900">Moods (Sa–F):</span> ${moodLine}`;
+          body.appendChild(p);
+        }
+
+        if (!hasContent) {
+          body.innerHTML = '<div class="text-stone-400 italic">No notes recorded for this week.</div>';
+        }
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'mt-1 text-[11px] font-medium text-stone-400 hover:text-rose-600';
+        delBtn.textContent = 'Delete archive entry';
+        delBtn.addEventListener('click', () => {
+          state.archive.splice(realIdx, 1);
+          saveState();
+          renderArchive();
+        });
+        body.appendChild(delBtn);
+
+        card.appendChild(body);
+        container.appendChild(card);
+      });
+    }
+
+    function rolloverToNewWeek(newWeekKey = getCurrentWeekKey(), showMessage = true) {
+      const f = state.fields || {};
+      const totalHabitChecks = (state.habits || []).reduce((sum, h) => sum + h.days.reduce((a, b) => a + (Number(b) || 0), 0), 0);
+      const hasAnythingToArchive =
+        totalHabitChecks > 0 ||
+        (state.moods || []).some(m => m > 0) ||
+        ['thoughts', 'journal', 'positive', 'negative', 'change', 'weeklyFocus'].some(k => f[k] && f[k].trim());
+
+      // 1. Archive Thoughts & Journal before clearing
+      if (hasAnythingToArchive) {
+        if (!Array.isArray(state.archive)) state.archive = [];
+        state.archive.unshift({
+          archivedAt: new Date().toISOString(),
+          weekKey: state.weekKey || '',
+          dateLabel: state.date || (state.weekKey ? `Week of ${state.weekKey}` : 'Previous Week'),
+          thoughts: f.thoughts || '',
+          journal: f.journal || '',
+          positive: f.positive || '',
+          negative: f.negative || '',
+          change: f.change || '',
+          weeklyFocus: f.weeklyFocus || '',
+          habitChecks: totalHabitChecks,
+          moods: [...(state.moods || [0, 0, 0, 0, 0, 0, 0])]
+        });
+      }
+
+      // 2. Clear habit checkboxes and moods (keep habit names, target & activeDays)
+      (state.habits || []).forEach(h => {
+        h.days = [0, 0, 0, 0, 0, 0, 0];
+      });
+      state.moods = [0, 0, 0, 0, 0, 0, 0];
+
+      // 3. Move next week's schedule (rows 7..11, M-F) to this week (rows 0..4, M-F) and clear rows 5..11
+      const newSchedule = {};
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < HOURS.length; c++) {
+          const nextWeekVal = state.schedule[`${r + 7}_${c}`];
+          if (nextWeekVal) {
+            newSchedule[`${r}_${c}`] = nextWeekVal;
+          }
+        }
+      }
+      state.schedule = newSchedule;
+
+      // 4. Clear weekly thoughts, reflection, focus, and journal
+      state.fields.thoughts = '';
+      state.fields.journal = '';
+      state.fields.negative = '';
+      state.fields.change = '';
+      state.fields.positive = '';
+      state.fields.weeklyFocus = '';
+      // 5. Keep all To-Do lists (state.lists) untouched and update weekKey + date label
+      state.weekKey = newWeekKey;
+      state.date = getFormattedWeekRange();
+
+      saveState();
+      hydrateInputs();
+      renderHabits();
+      renderSchedule();
+      renderArchive();
+      if (showMessage) showToast('New week started! Thoughts archived.');
+    }
+
+    document.getElementById('archiveSearchInput').addEventListener('input', renderArchive);
+
+    function checkAutoRollover() {
+      const currentWeekKey = getCurrentWeekKey();
+      if (!state.weekKey) {
+        state.weekKey = currentWeekKey;
+        saveState();
+        return;
+      }
+      if (state.weekKey < currentWeekKey) {
+        rolloverToNewWeek(currentWeekKey, true);
+      }
+    }
+
+    // ==================== EXPORT / IMPORT / RESET ====================
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const dataStr = JSON.stringify(state, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const stamp = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `weekly-planner-backup-${stamp}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Backup exported!');
+    });
+
+    document.getElementById('importFileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const imported = JSON.parse(ev.target.result);
+          if (imported && typeof imported === 'object') {
+            state = { ...getDefaultState(), ...imported };
+            saveState();
+            hydrateInputs();
+            renderHabits();
+            renderAllLists();
+            renderSchedule();
+            renderArchive();
+            showToast('Backup restored!');
+          }
+        } catch (err) {
+          showToast('Invalid JSON file');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    const confirmModal = document.getElementById('confirmModal');
+    document.getElementById('resetWeekBtn').addEventListener('click', () => {
+      confirmModal.classList.remove('hidden');
+      confirmModal.classList.add('flex');
+    });
+    document.getElementById('cancelResetBtn').addEventListener('click', () => {
+      confirmModal.classList.add('hidden');
+      confirmModal.classList.remove('flex');
+    });
+    document.getElementById('confirmResetBtn').addEventListener('click', () => {
+      rolloverToNewWeek(getCurrentWeekKey(), true);
+      confirmModal.classList.add('hidden');
+      confirmModal.classList.remove('flex');
+    });
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[m]);
+    }
+
+    // Initialize App
+    checkAutoRollover();
+    hydrateInputs();
+    renderHabits();
+    renderAllLists();
+    renderSchedule();
+    renderArchive();
+  </script>
+</body>
+</html>
